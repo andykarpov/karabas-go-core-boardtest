@@ -2,7 +2,7 @@
 # boardtest.kg (core.json roms): roms/bt.bin at 0, roms/atlas1.bin at 0x100000, roms/atlas4.bin at 0x110000.
 XPACK  ?= $(HOME)/opt/xpack-riscv-none-elf-gcc-15.2.0-1/bin
 CROSS  := $(XPACK)/riscv-none-elf-
-CFLAGS := -march=rv32im -mabi=ilp32 -Os -g -ffreestanding -fno-builtin -ffunction-sections -fdata-sections \
+CFLAGS := -march=rv32im -mabi=ilp32 -Oz -flto -msave-restore -fmerge-all-constants -g -ffreestanding -fno-builtin -ffunction-sections -fdata-sections \
           -fno-tree-loop-distribute-patterns -Wall -Wextra
 B      := build
 R      := ../roms
@@ -22,7 +22,7 @@ $(B)/%.o: %.c $(wildcard *.h) atlas_gen.h | $(B)
 	$(CROSS)gcc $(CFLAGS) -c $< -o $@
 $(B)/%.o: %.S | $(B)
 	$(CROSS)gcc $(CFLAGS) -c $< -o $@
-SRCS   := main.c tests.c mem.c per.c scr.c rpc.c util.c
+SRCS   := main.c tests.c mem.c per.c sdutil.c scr.c rpc.c util.c
 OBJS   := $(B)/crt0.o $(addprefix $(B)/,$(SRCS:.c=.o))
 $(B)/bt.elf: $(OBJS) link.ld
 	$(CROSS)gcc $(CFLAGS) -nostdlib -nostartfiles -T link.ld -Wl,--gc-sections -o $@ $(OBJS) -lgcc

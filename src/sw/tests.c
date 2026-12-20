@@ -531,5 +531,6 @@ group_t groups[] = {
   { "Buttons / LEDs", btn_open, btn_tick, btn_key, btn_close, ST_IDLE, "", {0} },
   { "LED matrix", mx_open, mx_tick, mx_key, mx_close, ST_IDLE, "", {0} },
   { "Floppy", fdd_open, fdd_tick, 0, fdd_close, ST_IDLE, "", {0} },
+  { "SD utility", sdutil_open, sdutil_tick, sdutil_key, sdutil_close, ST_IDLE, "", {0} },
 };
 const int ngroups = sizeof(groups) / sizeof(groups[0]);
