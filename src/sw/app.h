@@ -58,3 +58,9 @@ void wifi_close(group_t *g);
 void fdd_open(group_t *g);
 void fdd_tick(group_t *g);
 void fdd_close(group_t *g);
+
+// SD utility (sdutil.c)
+void sdutil_open(group_t *g);
+void sdutil_tick(group_t *g);
+void sdutil_key(group_t *g, int k);
+void sdutil_close(group_t *g);
