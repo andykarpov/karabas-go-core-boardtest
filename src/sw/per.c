@@ -9,7 +9,7 @@
 #include "scr.h"
 #include "util.h"
 
-extern char board_name[8];
+extern char board_name[10];
 static char t[64];
 static uint8_t blk[512];
 
@@ -259,6 +259,11 @@ static int cf_check(void) {
 }
 
 void cf_open(group_t *g) {
+  if (board_name[0] == 'N') {   // the lines of the card are the LVDS panel and the HyperRAM there
+    row(0, "Device", "N/A: the Notebook has no CF slot", C_DIM);
+    set_status(g, ST_NA, "no slot");
+    return;
+  }
   int st = cf_check();
   set_status(g, st, st == ST_PASS ? "read ok" : st == ST_NA ? "no device" : "FAIL");
   page_hint("Read only: IDENTIFY and READ SECTORS (the card has your data)");
@@ -403,7 +408,7 @@ static int e32_cmd(const uint8_t *d, int n) {     // command, status 0, its para
 }
 
 static int esp32_check(void) {
-  if (!str_eq(board_name, "Mini G")) { row(7, "ESP32", "N/A: only the Mini G has it", C_DIM); return ST_NA; }
+  if (!str_eq(board_name, "Mini G") && board_name[0] != 'N') { row(7, "ESP32", "N/A: only the Mini G and the Notebook have it", C_DIM); return ST_NA; }
   if (IOR(PE_SPI_CTL) & 2) { row(7, "ESP32", "the MCU has the FT812 bus now: not checked", C_DIM); return ST_NA; }
   spi_set(PE_ESP32 | PE_OWN_FT | PE_HALF(3));
   uint8_t v[8], c[3] = { 0x02, 0x00, 0x00 };      // GET_VER

@@ -16,7 +16,8 @@
 -- EU, 2026
 ------------------------------------------------------------------------------------------------------------------*/
 
-// HW_ID3: defined in karabas_minig.xst
+// HW_ID3: defined in karabas_minig.xst. HW_ID4 (karabas_notebook.xst): the Karabas Notebook, a Mini G without the CF
+// card (its lines are the LVDS panel, not driven yet, and the HyperRAM) and with p and n of HDMI swapped.
 
 module karabas_minig_top (
     //---------------------------
@@ -71,12 +72,16 @@ module karabas_minig_top (
     output wire           FT_CLK_OUT,
 
     //---------------------------
+`ifdef HW_ID4
+    output wire           HR_CS_N,
+`else
     output wire [2:0]     WA,
     output wire [1:0]     WCS_N,
     output wire           WRD_N,
     output wire           WWR_N,
     output wire           WRESET_N,
     inout wire [15:0]     WD,
+`endif
 
     //---------------------------
     output wire           TAPE_OUT,
@@ -190,7 +195,12 @@ wire [7:0] osd_r, osd_g, osd_b;
 wire video_hs, video_vs, video_de;
 
 // hdmi
-hdmi_top #(.SAMPLERATE(48000)) hdmi_top(
+`ifdef HW_ID4
+localparam TMDS_INVERT = 1;
+`else
+localparam TMDS_INVERT = 0;
+`endif
+hdmi_top #(.SAMPLERATE(48000), .INVERT(TMDS_INVERT)) hdmi_top(
     .clk                (ft_clk_int),
     .clk_ref            (clk_sys),
     .clk_ref_pll        (clk_sys_pll),
@@ -377,6 +387,16 @@ bt_io #(.CLK_HZ(75000000)) io (
 //--------- SD2, FT812, ESP32, ESP8266, CF / IDE (Ф3) ---------
 wire [15:0] ide_do;
 wire ide_oe;
+`ifdef HW_ID4
+// no CF card: its lines of bt_per are not connected, the program does not test it
+wire [2:0] WA;
+wire [1:0] WCS_N;
+wire WRD_N, WWR_N, WRESET_N;
+wire [15:0] WD = 16'hffff;
+assign HR_CS_N = 1'b1;
+`else
+assign WD = ide_oe ? ide_do : 16'hzzzz;
+`endif
 bt_per #(.CLKS_PER_BIT(651)) per (
     .clk(clk_cpu), .we(bio_we & sel_per), .a(bio_a[3:0]), .wd(bio_wd), .rd(per_rd), .rd_go(bio_rd_go & sel_per),
     .own_sd(per_own_sd), .own_ft(per_own_ft), .mcu_ft_on(mcu_ft_spi_on), .spi_sck(per_sck), .spi_mosi(per_mosi),
@@ -386,7 +406,6 @@ bt_per #(.CLKS_PER_BIT(651)) per (
     .ide_a(WA), .ide_cs_n(WCS_N), .ide_rd_n(WRD_N), .ide_wr_n(WWR_N), .ide_rst_n(WRESET_N), .ide_d_i(WD),
     .ide_d_o(ide_do), .ide_d_oe(ide_oe), .fdd_out(), .fdd_in(4'd0)
 );
-assign WD = ide_oe ? ide_do : 16'hzzzz;
 
 //--------- the SRAM tester (Ф2) ---------
 wire [15:0] sram_do, sram_oe_n;

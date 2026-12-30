@@ -1,6 +1,6 @@
 # Command line build of the board test core (the Makefile of karabas-go-core-menu, docs/PLAN.md).
 #
-#   make                 all the boards (boardtest.kg): go, mini, minig
+#   make                 all the boards (boardtest.kg): go, mini, minig, notebook
 #   make minig           one board: the CPU program, synthesis, implementation, bitstream, .kg file
 #   make minig-xst       one step: <board>-xst (.ngc), <board>-impl (.bin), <board>-core (.kg)
 #   make minig-report    LUTs, slices, block RAMs and the timing result of the last build (and of -coremode)
@@ -14,7 +14,7 @@
 
 ISE_SETTINGS ?= /opt/Xilinx/14.7/ISE_DS/settings64.sh
 PART = xc6slx25-ftg256-2
-BOARDS = go mini minig
+BOARDS = go mini minig notebook
 
 SHELL = /bin/bash
 .SHELLFLAGS = -e -o pipefail -c
@@ -30,6 +30,7 @@ JSON = core.json
 MAP_T_go = 2
 MAP_T_mini = 2
 MAP_T_minig = 2
+MAP_T_notebook = 2
 MAP_OPT = -logic_opt off -ol high -xe n -xt 0 -register_duplication off -r 4 -global_opt off -mt 2 -detail -ir off -pr b -lc off -power off
 PAR_OPT = -ol high -xe n -mt 4
 
@@ -38,7 +39,7 @@ INCLUDES = $(wildcard ../modules/rtl/mcu/*.vh) rtl/io/bt_qsin.vh
 
 ROMS = roms/bt.bin roms/atlas1.bin roms/atlas4.bin
 
-.PHONY: all clean sw $(BOARDS) $(BOARDS:=-xst) $(BOARDS:=-impl) $(BOARDS:=-core) $(BOARDS:=-report) mini-coremode minig-coremode
+.PHONY: all clean sw $(BOARDS) $(BOARDS:=-xst) $(BOARDS:=-impl) $(BOARDS:=-core) $(BOARDS:=-report) mini-coremode minig-coremode notebook-coremode
 
 # The pixel clock of HDMI (Mini, Mini G) is a BUFGMUX of clk_sys and the FT812 clock: its flip-flops are on both,
 # and the ucf bounds the paths from clk_sys as asynchronous ones (TS_SYS_TO_PIX). <board>-coremode runs trce again
@@ -99,7 +100,7 @@ karabas_$(1)_core.twr: karabas_$(1).bin pcf_core.py
 	@! grep -q "No timing constraints found" karabas_$(1)_core.twr || { echo "trce did not read karabas_$(1)_core.pcf"; \
 		rm -f karabas_$(1)_core.twr; exit 1; }
 endef
-$(foreach b,mini minig,$(eval $(call core_mode,$(b))))
+$(foreach b,mini minig notebook,$(eval $(call core_mode,$(b))))
 
 clean:
 	rm -f kg_*.stamp

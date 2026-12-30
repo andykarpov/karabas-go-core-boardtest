@@ -182,7 +182,8 @@ uint32_t host_rd(uint32_t off) {
 
 // ---------------- RPC ----------------
 int rpc_enabled(void) { return 1; }
-static int host_board = 3;   // HW_ID: 1 Go, 2 Mini, 3 Mini G
+static int host_board = 3;   // HW_ID: 1 Go, 2 Mini, 3 Mini G, 4 Notebook
+static int nb_lost = 0;      // the Notebook without its first I2C chip
 static int fw_new = 1;   // the firmware has I2C_SCAN / LED
 int rpc_call(uint8_t svc, uint8_t fn, const void *in, uint16_t in_len, void *out, uint16_t out_max,
              uint16_t *out_len, uint32_t timeout_ms) {
@@ -197,8 +198,9 @@ int rpc_call(uint8_t svc, uint8_t fn, const void *in, uint16_t in_len, void *out
   } else if (svc == RPC_SYS && fn == 3) {
     if (!fw_new) return RPC_UNKNOWN;
     memset(o, 0, 16);
-    int a[] = { 0x50, 0x68, 0x70, 0x71 };
-    for (int i = 0; i < 4; i++) o[a[i] >> 3] |= 1 << (a[i] & 7);
+    int a[] = { 0x50, 0x68, 0x70, 0x71 }, nb[] = { 0x20, 0x40, 0x50, 0x58, 0x60, 0x61, 0x68 };
+    if (host_board == 4) { for (int i = nb_lost; i < 7; i++) o[nb[i] >> 3] |= 1 << (nb[i] & 7); }
+    else for (int i = 0; i < 4; i++) o[a[i] >> 3] |= 1 << (a[i] & 7);
     n = 16;
   } else if (svc == RPC_SYS && fn == 4) { if (!fw_new) return RPC_UNKNOWN; }
   else if (svc == RPC_SYS && fn == 5) {   // SD_INFO: a 32 GB SDHC, FAT32, 21.4 GB free, "KARABAS"
@@ -250,6 +252,8 @@ int main(int argc, char **argv) {
   if (!strcmp(sc, "rtc_oldfw") || !strcmp(sc, "leds_oldfw") || !strcmp(sc, "sd_none")) fw_new = 0;
   if (!strcmp(sc, "sd_none")) dev_sd2 = 0;
   if (!strcmp(sc, "floppy") || !strcmp(sc, "go_main") || !strcmp(sc, "rtc_go")) host_board = 1;   // rtc_go: no 0x41
+  if (!strncmp(sc, "nb_", 3)) { host_board = 4; dev_cf = 0; sc += 3; }   // a scenario on the Notebook
+  if (!strcmp(sc, "rtc_lost")) { nb_lost = 1; sc = "rtc"; }
   if (!strcmp(sc, "cf_none")) dev_cf = 0;
   if (!strcmp(sc, "ft_fail")) dev_ft = 0;
   if (!strcmp(sc, "wifi_none")) { dev_8266 = 0; dev_e32 = 0; }
