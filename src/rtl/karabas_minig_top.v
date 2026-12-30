@@ -17,7 +17,7 @@
 ------------------------------------------------------------------------------------------------------------------*/
 
 // HW_ID3: defined in karabas_minig.xst. HW_ID4 (karabas_notebook.xst): the Karabas Notebook, a Mini G without the CF
-// card (its lines are the LVDS panel, not driven yet, and the HyperRAM) and with p and n of HDMI swapped.
+// card (its lines are the LVDS panel, kg_lvds_panel, and the HyperRAM) and with p and n of HDMI swapped.
 
 module karabas_minig_top (
     //---------------------------
@@ -74,6 +74,8 @@ module karabas_minig_top (
     //---------------------------
 `ifdef HW_ID4
     output wire           HR_CS_N,
+    output wire [3:0]     LVDS_P,       // the panel: D0, D1, D2, CK
+    output wire [3:0]     LVDS_N,
 `else
     output wire [2:0]     WA,
     output wire [1:0]     WCS_N,
@@ -136,13 +138,27 @@ wire locked, areset;
 // VCO 50 * 18 / 2 = 450 MHz, phase 0: clk_sys 40.91 MHz (/11: the 800 x 600 video, HDMI, audio), clk_8 8.18 MHz
 // (/55: FT_CLK_OUT, the base of DCM_CLKGEN in hdmi_pll), clk_cpu 75 MHz (/6: the CPU, the MCU link). The PLL output
 // of clk_sys has no BUFG in kg_pll: it drives the BUFG of clk_sys and the BUFGMUX of hdmi_pll.
+// the clock pin: the Notebook has a second PLL on it. The pin (T8, bank 2) reaches the PLL of the lower half directly: that
+// one is of the panel (its BUFPLL is in bank 2 too), the PLL of the core is in the upper half, through a BUFG (ucf)
+`ifdef HW_ID4
+wire clk50_pin, clk50;
+IBUFG ibufg_clk50(.I(CLK_50MHZ), .O(clk50_pin));
+BUFG bufg_clk50(.I(clk50_pin), .O(clk50));
+`else
+wire clk50 = CLK_50MHZ;
+`endif
 wire [5:0] pll_clk;
 kg_pll #(
     .DIVCLK_DIVIDE(2), .CLKFBOUT_MULT(18),
     .CLKOUT0_DIVIDE(11), .CLKOUT1_DIVIDE(55), .CLKOUT2_DIVIDE(6),
-    .BUFG_MASK(6'b000110)
+    .BUFG_MASK(6'b000110),
+`ifdef HW_ID4
+    .IBUFG(0)
+`else
+    .IBUFG(1)
+`endif
 ) pll (
-    .clk_in              (CLK_50MHZ),
+    .clk_in              (clk50),
     .rst                 (1'b0),
     .clk_out             (pll_clk),
     .locked              (locked)
@@ -303,8 +319,14 @@ wire [5:0] btns;
 wire [23:0] matrix_cmd;
 wire matrix_cmd_wr;
 
+`ifdef HW_ID4
+localparam [15:0] CORE_CAPS = 16'h1000;    // bit 12: the core drives the panel from INIT 0 to INIT 1
+`else
+localparam [15:0] CORE_CAPS = 16'h0000;
+`endif
+wire core_busy;                            // SYS INIT, 1 from the start
 kg_mcu2 #(
-    .CAPS(16'h0000), .SW_N(2), .CS_FILTER(3),
+    .CAPS(CORE_CAPS), .SW_N(2), .CS_FILTER(3),
     .ENABLE_OSD(1), .ENABLE_PORTS(4'b0000),
     .ENABLE_FT(1), .ENABLE_SD2(1), .ENABLE_AUX(1),
     .ENABLE_RPC(1), .RPC_SERVICES(16'h0007)    // SYS, CFG, CORES (karabas-go-firmware docs/link_v2.md 5.9)
@@ -314,7 +336,7 @@ kg_mcu2 #(
     .MCU_SPI_FT_SS(MCU_IO[3]), .MCU_SPI_SD2_SS(MCU_IO[2]),
 
     .SW(), .SW_WR(), .SW_INDEX(), .SW_VALUE(), .HW_ID(), .DVI_ONLY(dvi_only), .CORE_BUILD(), .FW_BUILD(),
-    .BUSY(), .BTNS(btns), .RELOAD_REQ(1'b0), .RELOAD_CORE(8'd0),
+    .BUSY(core_busy), .BTNS(btns), .RELOAD_REQ(1'b0), .RELOAD_CORE(8'd0),
     .KBD(kbd), .KBD_WR(kbd_wr), .PS2_CODE(), .PS2_KIND(), .PS2_WR(), .MS_X(ms_x), .MS_Y(ms_y), .MS_Z(ms_z),
     .MS_B(ms_b), .MS_WR(ms_wr), .JOY_L(joy_l), .JOY_R(joy_r), .JOY_WR(), .PS2_CMD(16'h0000), .PS2_CMD_WR(1'b0),
     .LD_KIND(ld_kind), .LD_SLOT(), .LD_SIZE(), .LD_START(), .LD_ACTIVE(ld_active), .LD_END(ld_end),
@@ -479,5 +501,18 @@ kg_l2_osd_overlay #(.SCALE(2)) overlay(
     .clk(clk_sys), .rgb_i(bg_rgb), .hs_i(bg_hs), .vs_i(bg_vs), .de_i(bg_de),
     .rgb_o({ osd_r, osd_g, osd_b }), .hs_o(video_hs), .vs_o(video_vs), .de_o(video_de)
 );
+
+//--------- the panel of the Notebook ---------
+// the screen of the core (not the FT812 video) scaled to 1024 x 768. 6 bits a colour in the ring of 4 lines: 4 block RAMs,
+// the last ones of the FPGA
+`ifdef HW_ID4
+kg_lvds_panel #(
+    .BITS(6), .BANK_AW(11), .M640_RING(0),
+    .M800_HTOT(2016), .M800_LINES(804), .M800_DELAY(5920), .M800_RING(2)
+) panel (
+    .clk50(clk50_pin), .on(~core_busy), .sclk(clk_sys), .s_rgb({ osd_r, osd_g, osd_b }), .s_de(video_de),
+    .lvds_p(LVDS_P), .lvds_n(LVDS_N), .locked()
+);
+`endif
 
 endmodule
