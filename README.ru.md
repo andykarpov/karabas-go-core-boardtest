@@ -2,7 +2,7 @@
 
 [English version](README.md)
 
-Ядро проверки плат Karabas Go, Mini и Mini G (Xilinx Spartan-6 XC6SLX25), в списке ядер — «Karabas
+Ядро проверки плат Karabas Go, Mini, Mini G и Notebook (Xilinx Spartan-6 XC6SLX25), в списке ядер — «Karabas
 Board Test» (`boardtest.kg`). Одно ядро вместо старых test и sdram-test.
 
 Процессор VexRiscv, у которого весь код и экран лежат в блочной памяти FPGA, рисует интерфейс в
@@ -20,10 +20,10 @@ Board Test» (`boardtest.kg`). Одно ядро вместо старых test 
 | SRAM | линии данных / адреса с названием замкнутой / оборванной, байтовые половины, march C-, случайные, запас по чтению | все |
 | SDRAM | то же на 84 … 140 МГц с подбором задержки чтения; PASS — без ошибок до 120 МГц | все |
 | SD cards | SD1 MCU (тип, объём, ФС, свободно; прошивка v26112215+), SD2: запуск, CID, CSD, сектор 0, скорость | все |
-| CF / IDE | IDENTIFY, сектор 0, скорость, D0..D15 (только чтение) | все (Mini G — шилд) |
+| CF / IDE | IDENTIFY, сектор 0, скорость, D0..D15 (только чтение) | все, кроме Notebook (Mini G — шилд) |
 | FT812 | пробуждение, REG_ID, его частота | все |
-| Wi-Fi | ESP8266: AT, версия, поиск сетей, CTS; ESP32 (ZiFi32): версия | все / Mini G |
-| RTC / EEPROM | ход DS3231 и дата, 24C08, шина I2C | все |
+| Wi-Fi | ESP8266: AT, версия, поиск сетей, CTS; ESP32 (ZiFi32): версия | все / Mini G, Notebook |
+| RTC / EEPROM | ход DS3231 и дата, 24C08, шина I2C (Notebook — микросхемы платы) | все |
 | Audio, Tape, MIDI | тоны L / R (с кабелем DAC → line in — измерение), лента вход / выход, SAM2695 слышен через ADC | все |
 | Video | цветные полосы, градиенты по битам ЦАП | все |
 | Input, Buttons / LEDs, LED matrix | клавиатура, мышь, геймпады, кнопки и светодиоды платы, приставка-матрица | все |

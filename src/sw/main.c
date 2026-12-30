@@ -39,7 +39,7 @@ static void load_look(void) {
 #define COL2 40
 static int sel;          // the group chosen
 static int open_g = -1;  // the page shown, -1 the main screen
-char board_name[8] = "?", fw_build[9] = "?";
+char board_name[10] = "?", fw_build[9] = "?";
 int fullscreen;          // a page shows a picture over the whole screen (no header)
 
 static const char *st_text(int st) {
@@ -302,12 +302,16 @@ void app_init(void) {
     if (rpc_call(RPC_SYS, 0, 0, 0, buf, sizeof(buf), &n, 1000) == RPC_OK && n >= 9) {
       for (int i = 0; i < 8; i++) fw_build[i] = (char) buf[i];
       fw_build[8] = 0;
-      str_cpy(board_name, buf[8] == 1 ? "Go" : buf[8] == 2 ? "Mini" : buf[8] == 3 ? "Mini G" : "?");
+      str_cpy(board_name, buf[8] == 1 ? "Go" : buf[8] == 2 ? "Mini" : buf[8] == 3 ? "Mini G" : buf[8] == 4 ? "Notebook" : "?");
     }
   }
   if (board_name[0] != 'G') {   // the floppy port is on the Go only
     group_t *f = &groups[group_index("Floppy")];
     f->status = ST_NA; str_cpy(f->info, "Go only");
+  }
+  if (board_name[0] == 'N') {   // the Notebook has no CF slot
+    group_t *f = &groups[group_index("CF / IDE")];
+    f->status = ST_NA; str_cpy(f->info, "no slot");
   }
   scr_init();
   draw_main();

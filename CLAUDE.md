@@ -16,6 +16,7 @@ Base: the SoC of `../karabas-go-core-menu` (VexRiscv rv32im, `kg_l2_rpc`, `menu_
 - No exit item in the UI: the user presses Ctrl+Alt+Backspace (the Global Reset OSD item of `core.json`).
 - Read only on media that are not ours: CF / IDE (the bench card has the user's data), SD1 / SD2. A write test only on a scratch area the user named.
 - Base board set in Ф1 (all cores): audio peaks to the MCU, TAPE_IN / TAPE_OUT + `kg_tape_monitor`, MIDI_TX, ADC PCM1808, FT_CLK_OUT ~8 MHz on Mini / Mini G.
+- The Karabas Notebook (HW_ID 4, `karabas_notebook.*`): the top of the Mini G with `HW_ID4`: no CF ports, `HR_CS_N` high, inverted TMDS pairs; the program shows CF / IDE as N/A and checks the I2C chips of the carrier in RTC / EEPROM. Not run on a board yet.
 - Board rules of our cores: syncs always present, Go `FDC_*` outputs 0 when unused, Mini G2 SDRAM `~CS` is on FLASH_CS_N (T3): drive T3 as the SDRAM CS (no flash chip is fitted on any board, its group shows N/A), OSD switch index = item position unless `"index"`, Verilog-2001 for XST, build map / par with `-t 2` first.
 - Sims and tests run in seconds; a long sim only after asking. At most 2-3 sims in parallel.
 - `karabas-go-modules` is shared with other sessions: change it only in a git worktree, PR there, then move the submodule.
@@ -28,7 +29,7 @@ Base: the SoC of `../karabas-go-core-menu` (VexRiscv rv32im, `kg_l2_rpc`, `menu_
 - Simulation: `src/sim/soc/run_sim.sh` (Verilator, ~1 min): the ROMs through the LD port, a model of the MCU (RPC SYS / CFG), two frames, each compared pixel for pixel with `src/sw/tools/frame_model.py` (the bit-exact model of bt_tiles + menu_compose from the cells / palette the CPU wrote). Run it after every RTL or program change.
 - Memory map, MMIO and the cell format: the headers of `src/rtl/soc/bt_soc.v` and `src/rtl/video/bt_tiles.v`, `src/sw/mmio.h`.
 
-- `cd src && make minig` (`go`, `mini`, all without a target): XST, map / par, bitgen, then `make_core.py` (symlink to `../../karabas-go-tools/make_core/make_core.py`) packs `core.json` + the CPU program (ROM section, `LOAD` into BRAM) into `src/boardtest.kg`.
+- `cd src && make minig` (`go`, `mini`, `notebook`, all without a target): XST, map / par, bitgen, then `make_core.py` (symlink to `../../karabas-go-tools/make_core/make_core.py`) packs `core.json` + the CPU program (ROM section, `LOAD` into BRAM) into `src/boardtest.kg`.
 - The `.bin` and `.kg` are committed; ISE outputs are git-ignored.
 
 ## Memory

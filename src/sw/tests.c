@@ -60,7 +60,18 @@ static void ask(group_t *g, const char *question) {
 
 // ---------------------------------------------------------------- FPGA / MCU
 
-extern char board_name[8], fw_build[9];
+extern char board_name[10], fw_build[9];
+
+// the I2C chips of the Notebook besides the clock and the EEPROM. The speaker amplifier (0x58) is in reset while
+// headphones are plugged in: it may not answer then, so it is told, not failed.
+static const struct { uint8_t a; const char *name; } nb_chips[] = {
+  { 0x20, "TCA9535" }, { 0x40, "INA226" }, { 0x60, "TPA6130" }, { 0x61, "MCP4725" },
+};
+// the first one that does not answer, or 0
+static const char *nb_missing(const uint8_t *bits) {
+  for (unsigned i = 0; i < sizeof(nb_chips) / sizeof(nb_chips[0]); i++) if (!i2c_has(bits, nb_chips[i].a)) return nb_chips[i].name;
+  return 0;
+}
 
 static void fpga_open(group_t *g) {
   uint32_t hi = IO_DNA_HI, lo = IO_DNA_LO;
@@ -93,7 +104,7 @@ static void rtc_open(group_t *g) {
   // the I2C devices of the MCU
   st = i2c_scan(rbuf);
   g->v[3] = st == RPC_OK ? (i2c_has(rbuf, 0x50) ? 1 : 0) : -1;   // the EEPROM: 1 found, 0 not, -1 firmware
-  page_row(4, "EEPROM", g->v[3] > 0 ? "24C08 at 0x50" : g->v[3] == 0 ? "not found at 0x50" :
+  page_row(4, "EEPROM", g->v[3] > 0 ? (board_name[0] == 'N' ? "24C256 at 0x50" : "24C08 at 0x50") : g->v[3] == 0 ? "not found at 0x50" :
            "N/A: the firmware has no I2C_SCAN (PR #166)", g->v[3] == 0 ? C_FAIL : g->v[3] > 0 ? C_TEXT : C_DIM);
   // the Go: the expander PCA9536 at 0x41 drives the buttons and the LEDs of the board (user 2026-11-22: a dead
   // chip on a Go, the firmware only says "PCA9536 unavailable")
@@ -102,6 +113,13 @@ static void rtc_open(group_t *g) {
   if (go) page_row(5, "Expander", g->v[4] > 0 ? "PCA9536 at 0x41" : g->v[4] == 0 ? "PCA9536 not answering at 0x41" :
                    "N/A: the firmware has no I2C_SCAN (PR #166)", g->v[4] == 0 ? C_FAIL : g->v[4] > 0 ? C_TEXT : C_DIM);
   if (g->v[4] == 0) page_row(6, "", "the buttons and LEDs of the board do not work", C_FAIL);
+  if (board_name[0] == 'N' && st == RPC_OK) {   // the chips of the carrier: row 6 (row 5 has all the addresses)
+    const char *miss = nb_missing(rbuf);
+    g->v[4] = miss ? 0 : 1;
+    if (miss) str_cpy(str_cpy(t, miss), " does not answer");
+    page_row(6, "Carrier", miss ? t : i2c_has(rbuf, 0x58) ? "all the chips answer" :
+             "all but the speaker amplifier 58 (headphones in?)", miss ? C_FAIL : C_TEXT);
+  }
   if (st == RPC_OK) {
     char *p = t;
     for (int a = 8; a < 0x78 && p < t + 60; a++) if (i2c_has(rbuf, a)) { p = fmt_hex(p, (uint32_t) a, 2); *p++ = ' '; }
@@ -124,7 +142,8 @@ static void rtc_tick(group_t *g) {
   if (ok && !sane) page_row(3, "", "the date is not set (or the battery is flat)", C_FAIL);
   int pass = ok && tick && sane && g->v[3] != 0 && g->v[4] != 0;
   set_status(g, pass ? ST_PASS : ST_FAIL, !ok ? "no RTC" : !tick ? "RTC stopped" : !sane ? "date not set" :
-             g->v[3] == 0 ? "no EEPROM" : g->v[4] == 0 ? "no PCA9536" : g->v[3] < 0 ? "RTC, EE n/a" : "RTC, 24C08");
+             g->v[3] == 0 ? "no EEPROM" : g->v[4] == 0 ? (board_name[0] == 'N' ? "I2C chip lost" : "no PCA9536") :
+             g->v[3] < 0 ? "RTC, EE n/a" : board_name[0] == 'N' ? "RTC, 24C256" : "RTC, 24C08");
 }
 
 // ---------------------------------------------------------------- Buttons / LEDs
