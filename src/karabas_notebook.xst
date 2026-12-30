@@ -21,7 +21,7 @@ run
 -bus_delimiter <>
 -case Maintain
 -slice_utilization_ratio 100
--bram_utilization_ratio 100
+-bram_utilization_ratio -1
 -dsp_utilization_ratio 100
 -lc Auto
 -reduce_control_sets Auto

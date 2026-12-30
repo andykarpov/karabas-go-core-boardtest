@@ -1,7 +1,7 @@
 {
     "id": "boardtest",
     "name": "Karabas Board Test",
-    "build": "26123001",
+    "build": "26123002",
     "visible": true,
     "type": "osd",
     "order": 250,
